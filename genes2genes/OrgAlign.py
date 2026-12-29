@@ -748,7 +748,22 @@ class AlignmentLandscape:
                 self.L_matrix_states[i,j] = np.argmin(temp) 
                 
         
-    def plot_alignment_landscape(self, FIGSIZE=(5,5)): # pass alignment path coordinates
+    def plot_alignment_landscape(
+            self,
+            FIGSIZE: tuple = (5,5),
+        ) -> None: # pass alignment path coordinates
+        """
+        Plot alignment landscape of costs as heatmap
+
+        Parameters
+        ----------
+        FIGSIZE : tuple, default=(5,5)
+            Set figure dimensions.
+
+        Returns
+        ----------
+        None
+        """
         fig, ax = plt.subplots(figsize=(FIGSIZE[0], FIGSIZE[1]))
         ax = sb.heatmap(self.L_matrix, square=True, cmap="jet", cbar=False)
         path_x = [p[0]+0.5 for p in self.alignment_path]

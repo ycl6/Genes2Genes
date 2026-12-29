@@ -9,6 +9,7 @@ import Levenshtein
 from scipy.spatial import distance
 from sklearn.cluster import AgglomerativeClustering
 from sklearn.metrics.pairwise import euclidean_distances
+from typing import Union
 
 from . import VisualUtils
 from . import PathwayAnalyser
@@ -161,47 +162,67 @@ def run_clustering(aligner, metric,DIST_THRESHOLD=0.2, experiment_mode=False):
         
 
 # plotting function of all gene alignment paths grouped by clusters
-def visualise_clusters(aligner, n_cols = 5, FIGSIZE = None):
-    
-        print('Cluster ID | Number of genes in the cluster')
-    
-        cluster_ids = aligner.cluster_ids
-        alignments = aligner.results 
-        cluster_map = aligner.gene_clusters
-        n_clusters = len(cluster_map.keys())
+def visualise_clusters(
+        aligner,
+        n_cols: int = 5,
+        FIGSIZE: Union[tuple, None] = None,
+    ) -> None:
+    """
+    Visualise alignment paths grouped by clusters
 
-        # make sure n_cols is not larger than n_clusters
-        if(n_cols > n_clusters):
-            n_cols = n_clusters
+    Parameters
+    ----------
+    aligner
+        A G2G RefQueryAligner object.
+    n_cols : int, default=5
+        Number of columns in a row.
+    FIGSIZE : Union[tuple, None], default=None
+        Set figure dimensions. The default, None, means to calculate the dimensions automatically.
 
-        S_len = alignments[0].fwd_DP.S_len
-        T_len = alignments[0].fwd_DP.T_len 
-        unique_cluster_ids = cluster_map.keys() #np.unique(cluster_ids)
-        n_rows = int(np.ceil(n_clusters/n_cols))
+    Returns
+    ----------
+    None
+    """
+    print('Cluster ID | Number of genes in the cluster')
 
-        if(FIGSIZE is None):
-            FIGSIZE = (12, n_rows*3)
+    cluster_ids = aligner.cluster_ids
+    alignments = aligner.results
+    cluster_map = aligner.gene_clusters
+    n_clusters = len(cluster_map.keys())
 
-        fig, axs = plt.subplots(n_rows, n_cols, figsize = (FIGSIZE[0], FIGSIZE[1]))
-        axs = axs.flatten() 
-        i = 0; k=1
+    # make sure n_cols is not larger than n_clusters
+    if(n_cols > n_clusters):
+        n_cols = n_clusters
 
-        for cid in range(n_clusters): 
-            cluster_alignments = cluster_map[cid]
-            paths = []
-            for g in cluster_alignments:
-                    a = aligner.results_map[g]
-                    a.fwd_DP.alignment_path.append([0,0])
-                    paths.append(a.fwd_DP.alignment_path)
-            plot_different_alignments(paths, S_len, T_len, axs[cid])
-            axs[cid].set_title('Cluster-'+str(i) + ' | '+str(len(cluster_alignments)))
-            i=i+1; k=k+1
-        fig.tight_layout()
-        n = n_cols * n_rows; i = 1
-        while(k<=n):
-            axs.flat[-1*i].set_visible(False) 
-            k = k+1
-            i=i+1  
+    S_len = alignments[0].fwd_DP.S_len
+    T_len = alignments[0].fwd_DP.T_len
+    unique_cluster_ids = cluster_map.keys() #np.unique(cluster_ids)
+    n_rows = int(np.ceil(n_clusters/n_cols))
+
+    if(FIGSIZE is None):
+        FIGSIZE = (12, n_rows*3)
+
+    fig, axs = plt.subplots(n_rows, n_cols, figsize = (FIGSIZE[0], FIGSIZE[1]))
+    axs = axs.flatten()
+    i = 0; k=1
+
+    for cid in range(n_clusters):
+        cluster_alignments = cluster_map[cid]
+        paths = []
+        for g in cluster_alignments:
+                a = aligner.results_map[g]
+                a.fwd_DP.alignment_path.append([0,0])
+                paths.append(a.fwd_DP.alignment_path)
+        plot_different_alignments(paths, S_len, T_len, axs[cid])
+        axs[cid].set_title('Cluster-'+str(i) + ' | '+str(len(cluster_alignments)))
+        i=i+1; k=k+1
+    fig.tight_layout()
+    n = n_cols * n_rows; i = 1
+    while(k<=n):
+        axs.flat[-1*i].set_visible(False)
+        k = k+1
+        i=i+1
+
 
 def plot_different_alignments(paths, S_len, T_len, ax, mat=[]): # pass alignment path coordinates
         mat=[]
@@ -230,8 +251,25 @@ def get_significant_pathways_for_clusters(aligner, PVAL_THRESHOLD=0.01):
     return results
 
 
-def print_cluster_average_alignments(aligner, cbs=False):
+def print_cluster_average_alignments(
+        aligner,
+        cbs: bool = False,
+    ) -> None:
+    """
+    Print the average alignment strings for each cluster
 
+    Parameters
+    ----------
+    aligner
+        A G2G RefQueryAligner object
+    cbs : bool, default=False
+        Whether to use colorblind safe colours.
+        If True, and matched states are coloured in blue (instead of green) and mismatches in red.
+
+    Returns
+    ----------
+    None
+    """
     aligner.gene_clusters_average_alignments = {}
     for i in range(len(aligner.gene_clusters)):
         average_alignment, avg_path =  get_cluster_average_alignments(aligner, aligner.gene_clusters[i] )

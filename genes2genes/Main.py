@@ -464,8 +464,29 @@ class RefQueryAligner:
                 
         print('Alignment completed! \u2705')
         
-    def get_stat_df(self, dot_size=100, dot_alpha=0.6, FIGSIZE=(10,4)):
+    def get_stat_df(
+            self,
+            dot_size: float = 100,
+            dot_alpha: float = 0.6,
+            FIGSIZE: tuple = (10,4),
+        ) -> pd.DataFrame:
+        """
+        Visualise and output alignment similarity statistics
 
+        Parameters
+        ----------
+        dot_size : float, default=100
+            Set the marker size.
+        dot_alpha : float, default=0.6
+            Set the marker alpha blending value, between 0 (transparent) and 1 (opaque).
+        FIGSIZE : tuple, default=(10,4)
+            Set figure dimensions.
+
+        Returns
+        ----------
+        pd.DataFrame
+            A DataFrame containing alignment similarity statistics.
+        """
         opt_alignment_costs = [] 
         match_percentages =[] 
         l2fc = []
@@ -500,7 +521,26 @@ class RefQueryAligner:
         return df
         
         
-    def get_aggregate_alignment(self, cbs=False, FIGSIZE=(7,7)):
+    def get_aggregate_alignment(
+            self,
+            cbs: bool = False,
+            FIGSIZE: tuple = (7,7),
+        ) -> None:
+        """
+        Print the average alignment (string and heatmap) across all aligned genes
+
+        Parameters
+        ----------
+        cbs : bool, default=False
+            Whether to use colorblind safe colours.
+            If True, and matched states are coloured in blue (instead of green) and mismatches in red.
+        FIGSIZE : tuple, default=(7,7)
+            Set figure dimensions.
+
+        Returns
+        ----------
+        None
+        """
         average_alignment, alignment_path =  ClusterUtils.get_cluster_average_alignments(self, self.gene_list)
         mat = ClusterUtils.get_pairwise_match_count_mat(self, self.gene_list)
         similarity = np.round(len(regex.findall("M|W|V",average_alignment))*100/len(average_alignment),2)
@@ -513,7 +553,30 @@ class RefQueryAligner:
         VisualUtils.plot_alignment_path_on_given_matrix(paths = [alignment_path], mat=mat, title='Matched gene counts',
                                                         FIGSIZE=(FIGSIZE[0], FIGSIZE[1]))
         
-    def get_aggregate_alignment_for_subset(self, gene_subset, subset_name=None, cbs=False, FIGSIZE=(7,7)):
+    def get_aggregate_alignment_for_subset(
+            self,
+            gene_subset: list,
+            subset_name: str = None,
+            cbs: bool = False,
+            FIGSIZE: tuple = (7,7),
+        ) -> None:
+        """
+        Print the average alignment (string and heatmap) of a given subset of genes
+
+        Parameters
+        ----------
+        cluster_id : int
+            Cluster ID obtained after running `run_clustering()`.
+        cbs : bool, default=False
+            Whether to use colorblind safe colours.
+            If True, and matched states are coloured in blue (instead of green) and mismatches in red.
+        FIGSIZE : tuple, default=(7,7)
+            Set figure dimensions.
+
+        Returns
+        ----------
+        None
+        """
         average_alignment, alignment_path =  ClusterUtils.get_cluster_average_alignments(self, gene_subset)
         mat = ClusterUtils.get_pairwise_match_count_mat(self, gene_subset)
         similarity = np.round(len(regex.findall("M|W|V",average_alignment))*100/len(average_alignment),2)
@@ -533,7 +596,26 @@ class RefQueryAligner:
         VisualUtils.plot_alignment_path_on_given_matrix(paths = [alignment_path], mat=mat, title=title,
                                                         FIGSIZE=(FIGSIZE[0], FIGSIZE[1]))
    
-    def show_cluster_alignment_strings(self, cluster_id, cbs=False):
+    def show_cluster_alignment_strings(
+            self,
+            cluster_id: int,
+            cbs: bool = False,
+        ) -> None:
+        """
+        Print individual alignment strings of genes in a given cluster
+
+        Parameters
+        ----------
+        cluster_id : int
+            Cluster ID obtained after running `run_clustering()`.
+        cbs : bool, default=False
+            Whether to use colorblind safe colours.
+            If True, and matched states are coloured in blue (instead of green) and mismatches in red.
+
+        Returns
+        ----------
+        None
+        """
         for i in range(len(self.cluster_ids)):
             if(self.cluster_ids[i]==cluster_id):
                 genename = self.results[i].gene

@@ -7,6 +7,7 @@ from tqdm import tqdm
 from tabulate import tabulate
 import blitzgsea as blitz
 
+from typing import Union
 from . import Main
 from . import ClusterUtils
 from . import VisualUtils
@@ -86,8 +87,47 @@ def run_cluster_overrepresentation_analysis(aligner):
     print(tabulate(results,  headers=['cluster_id','n_genes', 'Cluster genes', 'Pathways','Pathway genes','Source'],tablefmt="grid",maxcolwidths=[3, 3, 3,30,40,40,10])) 
 
 
-def get_pathway_alignment_stat(aligner, GENE_LIST, pathway_name, cluster=False, centering=False, cbs=False, FIGSIZE_path=(7,7), FIGSIZE_trend=(7,7)):
+def get_pathway_alignment_stat(
+        aligner,
+        GENE_LIST: np.ndarray,
+        pathway_name: str,
+        cluster: Union[str, bool] = False,
+        centering: bool = False,
+        cbs: bool = False,
+        FIGSIZE_path: tuple = (7,7),
+        FIGSIZE_trend: tuple = (7,7),
+    ) -> None:
+    """
+    Print the average alignment (string and heatmap) and interpolated gene expression trends
+    for a given subset of genes
     
+    Parameters
+    ----------
+
+    aligner
+        A G2G RefQueryAligner object.
+    GENE_LIST : np.ndarray
+        A list of genes for exploring alignment and expression trends.
+    pathway_name : str
+        A name to describe the gene list.
+    cluster : Union[str, bool], default=False
+        Whether to cluster the genes in the mean trends heatmaps.
+        If set to `'both'` or `'Both'`, the reference and query matrices are column-wise concatenated before clustering.
+    centering : bool, default=False
+        Whether to show symmetric zscore colour range around zero.
+        If True, `coolwarm` palette is used to show diverging colours.
+    cbs : bool, default=False
+        Whether to use colorblind safe colours.
+        If True, and matched states are coloured in blue (instead of green) and mismatches in red.
+    FIGSIZE_path : tuple, default=(7,7)
+        Set figure dimensions of the alignment heatmap.
+    FIGSIZE_trend : tuple, default=(7,7)
+        Set figure dimensions of the mean trends heatmaps.
+
+    Returns
+    ----------
+    None
+    """
     print('Gene set: ======= ', pathway_name)
     perct_A = []
     perct_S = []
