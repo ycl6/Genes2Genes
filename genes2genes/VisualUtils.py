@@ -172,59 +172,74 @@ def visualize_gene_alignment(
     ax3.set_xlabel('Bins')
 
 
-def get_matched_time_points(alignment_str):
-        j = 0; i = 0
-        FLAG = False
-        matched_points_S = [] 
-        matched_points_T = [] 
-        prev_c = ''
-        for c in alignment_str:
-            if(c=='M'):
-                if(prev_c=='W'):
-                    i=i+1
-                if(prev_c=='V'):
-                    j=j+1
-                matched_points_T.append(i)
-                matched_points_S.append(j)
+def get_matched_time_points(
+        alignment_str: str,
+    ) -> tuple:
+    """
+    Print matched time points given an alignment string
+
+    Parameters
+    ----------
+    alignment_str : str
+        A G2G alignment string.
+
+    Returns
+    ----------
+    tuple
+        Containing the matched time points from reference and query
+    """
+    j = 0; i = 0
+    FLAG = False
+    matched_points_S = []
+    matched_points_T = []
+    prev_c = ''
+    for c in alignment_str:
+        if(c=='M'):
+            if(prev_c=='W'):
                 i=i+1
+            if(prev_c=='V'):
                 j=j+1
-            elif(c=='W'):
-                if(prev_c not in ['W','V']):
-                    i=i-1
-                if(prev_c=='V'):
-                    i=i-1
-                    j=j+1
-                if(prev_c=='D' and not FLAG):
-                    FLAG = True
-                matched_points_T.append(i)
-                matched_points_S.append(j)
+            matched_points_T.append(i)
+            matched_points_S.append(j)
+            i=i+1
+            j=j+1
+        elif(c=='W'):
+            if(prev_c not in ['W','V']):
+                i=i-1
+            if(prev_c=='V'):
+                i=i-1
                 j=j+1
-            elif(c=='V'):
-                if(prev_c not in ['W','V']):
-                    j=j-1
-                if(prev_c=='W'):
-                    j=j-1
-                    i=i+1
-                if(prev_c=='I' and not FLAG):
-                    FLAG = True
-                matched_points_T.append(i)
-                matched_points_S.append(j)
+            if(prev_c=='D' and not FLAG):
+                FLAG = True
+            matched_points_T.append(i)
+            matched_points_S.append(j)
+            j=j+1
+        elif(c=='V'):
+            if(prev_c not in ['W','V']):
+                j=j-1
+            if(prev_c=='W'):
+                j=j-1
                 i=i+1
-            elif(c=='I'):
-                if(prev_c=='W'):
-                    i=i+1
-                if(prev_c=='V'):
-                    j=j+1
+            if(prev_c=='I' and not FLAG):
+                FLAG = True
+            matched_points_T.append(i)
+            matched_points_S.append(j)
+            i=i+1
+        elif(c=='I'):
+            if(prev_c=='W'):
                 i=i+1
-            elif(c=='D'):
-                if(prev_c=='W'):
-                    i=i+1
-                if(prev_c=='V'):
-                    j=j+1
+            if(prev_c=='V'):
                 j=j+1
-            prev_c = c
-        assert(len(matched_points_S) == len(matched_points_T)) 
-        return matched_points_S, matched_points_T
+            i=i+1
+        elif(c=='D'):
+            if(prev_c=='W'):
+                i=i+1
+            if(prev_c=='V'):
+                j=j+1
+            j=j+1
+        prev_c = c
+    assert(len(matched_points_S) == len(matched_points_T))
+    return matched_points_S, matched_points_T
     
 
 def plotTimeSeries(
@@ -259,63 +274,136 @@ def plotTimeSeries(
     plt.subplot(1,3,3)
     plotTimeSeriesExpression(gene, aligner, data="ref")
 
-def plotTimeSeriesExpression(gene, aligner, data="query", alpha=0.7, size=20):
 
-        al_obj = aligner.results_map[gene]
+def plotTimeSeriesExpression(
+        gene: str,
+        aligner,
+        data: str = "query",
+        alpha: float = 0.7,
+        size: float = 20,
+    ) -> None:
+    """
+    Plot expression scatter plot along pseudotime in Query or Reference
 
-        # calculate the appropriate extension of lower and upper limits of Y-axis
-        max_val = np.max([np.max(np.asarray(aligner.ref_mat[al_obj.gene])), np.max(np.asarray(aligner.query_mat[al_obj.gene]))])
-        min_val = np.min([np.min(np.asarray(aligner.ref_mat[al_obj.gene])), np.min(np.asarray(aligner.query_mat[al_obj.gene]))])
-        locator = ticker.AutoLocator()
-        breaks = locator.tick_values(min_val, max_val)
-        ext = (breaks[1] - breaks[0])/2 # half of the ticker interval
+    Parameters
+    ----------
+    gene : str
+        A gene symbol.
+    aligner
+        A G2G RefQueryAligner object.
+    data : str, default="query"
+        Define which data to create scatter plot.
+        The default is to plot gene expression from query dataset, else reference is shown.
+    alpha : float, default=0.7
+        Set the marker alpha blending value, between 0 (transparent) and 1 (opaque).
+    size : float, default=20
+        Set the marker size.
 
-        if(data is "query"):
-            ax = sb.scatterplot(x=aligner.query_time, y=np.asarray(aligner.query_mat[al_obj.gene]),
-                                color = 'midnightblue', alpha=alpha, legend=False, linewidth=0.3, s=size)
-            plt.title('Query')
-        else:
-            ax = sb.scatterplot(x=aligner.ref_time, y=np.asarray(aligner.ref_mat[al_obj.gene]),
-                                color = 'forestgreen', alpha=alpha, legend=False, linewidth=0.3, s=size)
-            plt.title('Reference')
-        plt.ylim([min_val-ext, max_val+ext])
-        plt.xlabel('Pseudotime')
-        plt.ylabel('Gene expression')
+    Returns
+    ----------
+    None
+    """
+    al_obj = aligner.results_map[gene]
 
-def plotTimeSeriesAlignment(gene, aligner, show_xticks=False, xticks_rot=0, linewidth=4):
+    # calculate the appropriate extension of lower and upper limits of Y-axis
+    max_val = np.max([np.max(np.asarray(aligner.ref_mat[al_obj.gene])), np.max(np.asarray(aligner.query_mat[al_obj.gene]))])
+    min_val = np.min([np.min(np.asarray(aligner.ref_mat[al_obj.gene])), np.min(np.asarray(aligner.query_mat[al_obj.gene]))])
+    locator = ticker.AutoLocator()
+    breaks = locator.tick_values(min_val, max_val)
+    ext = (breaks[1] - breaks[0])/2 # half of the ticker interval
 
-        al_obj = aligner.results_map[gene]
-        ax = sb.scatterplot(x=al_obj.S.X, y=al_obj.S.Y, color = 'forestgreen', alpha=0.05, legend=False) # Ref
-        ax = sb.scatterplot(x=al_obj.T.X, y=al_obj.T.Y, color = 'midnightblue', alpha=0.05, legend=False) #'Query
-        al_obj.S.plot_mean_trend(color='forestgreen', linewidth=linewidth)
-        al_obj.T.plot_mean_trend(color='midnightblue', linewidth=linewidth)
-        plt.title(al_obj.gene)
-
-        # remove frame
-        for spine in plt.gca().spines.values():
-            spine.set_visible(False)
-
-        # remove y axes
-        ax.set(yticks=[], yticklabels=[], ylabel=None)
-
-        if(show_xticks is False):
-            ax.set(xticks=[], xticklabels=[], xlabel=None)
-        else:
-            position = list(np.unique(al_obj.S.X))
-            xvals = np.arange(1, len(position)+1).tolist()
-            plt.xticks(position, xvals)
-            plt.xticks(rotation=xticks_rot)
-            plt.xlabel('Bins')
-
-        for i in range(al_obj.matched_region_DE_info.shape[0]):
-            S_timebin = int(al_obj.matched_region_DE_info.iloc[i]['ref_bin'])
-            T_timebin = int(al_obj.matched_region_DE_info.iloc[i]['query_bin']) 
-            x_vals = [al_obj.matched_region_DE_info.iloc[i]['ref_pseudotime'],al_obj.matched_region_DE_info.iloc[i]['query_pseudotime']] 
-            y_vals = [al_obj.S.mean_trend[S_timebin ], al_obj.T.mean_trend[T_timebin]] 
-            plt.plot(x_vals, y_vals, color='black', linestyle='dashed', linewidth=1.5)
+    if(data is "query"):
+        ax = sb.scatterplot(x=aligner.query_time, y=np.asarray(aligner.query_mat[al_obj.gene]),
+                            color = 'midnightblue', alpha=alpha, legend=False, linewidth=0.3, s=size)
+        plt.title('Query')
+    else:
+        ax = sb.scatterplot(x=aligner.ref_time, y=np.asarray(aligner.ref_mat[al_obj.gene]),
+                            color = 'forestgreen', alpha=alpha, legend=False, linewidth=0.3, s=size)
+        plt.title('Reference')
+    plt.ylim([min_val-ext, max_val+ext])
+    plt.xlabel('Pseudotime')
+    plt.ylabel('Gene expression')
 
 
-def plot_alignmentSim_vs_l2fc(x, dot_size=100, dot_alpha=0.6):
+def plotTimeSeriesAlignment(
+        gene,
+        aligner,
+        show_xticks: bool = False,
+        xticks_rot: float = 0,
+        linewidth: float = 4
+    ) -> None:
+    """
+    Plot mean trends and interpolated distributions of gene expression along pseudotime
+
+    Parameters
+    ----------
+    gene : str
+        A gene symbol.
+    aligner
+        A G2G RefQueryAligner object.
+    show_xticks ; bool, default=False
+        Whether to show xtick marking pseudotime points (bins).
+    xticks_rot : float, default=0
+       Set the rotation of the xtick labels if `show_xticks=True`.
+    linewidth : float, default=4
+       Set the line width of the expression mean trends.
+
+    Returns
+    ----------
+    None
+    """
+    al_obj = aligner.results_map[gene]
+    ax = sb.scatterplot(x=al_obj.S.X, y=al_obj.S.Y, color = 'forestgreen', alpha=0.05, legend=False) # Ref
+    ax = sb.scatterplot(x=al_obj.T.X, y=al_obj.T.Y, color = 'midnightblue', alpha=0.05, legend=False) #'Query
+    al_obj.S.plot_mean_trend(color='forestgreen', linewidth=linewidth)
+    al_obj.T.plot_mean_trend(color='midnightblue', linewidth=linewidth)
+    plt.title(al_obj.gene)
+
+    # remove frame
+    for spine in plt.gca().spines.values():
+        spine.set_visible(False)
+
+    # remove y axes
+    ax.set(yticks=[], yticklabels=[], ylabel=None)
+
+    if(show_xticks is False):
+        ax.set(xticks=[], xticklabels=[], xlabel=None)
+    else:
+        position = list(np.unique(al_obj.S.X))
+        xvals = np.arange(1, len(position)+1).tolist()
+        plt.xticks(position, xvals)
+        plt.xticks(rotation=xticks_rot)
+        plt.xlabel('Bins')
+
+    for i in range(al_obj.matched_region_DE_info.shape[0]):
+        S_timebin = int(al_obj.matched_region_DE_info.iloc[i]['ref_bin'])
+        T_timebin = int(al_obj.matched_region_DE_info.iloc[i]['query_bin'])
+        x_vals = [al_obj.matched_region_DE_info.iloc[i]['ref_pseudotime'],al_obj.matched_region_DE_info.iloc[i]['query_pseudotime']]
+        y_vals = [al_obj.S.mean_trend[S_timebin ], al_obj.T.mean_trend[T_timebin]]
+        plt.plot(x_vals, y_vals, color='black', linestyle='dashed', linewidth=1.5)
+
+
+def plot_alignmentSim_vs_l2fc(
+        x,
+        dot_size: float = 100,
+        dot_alpha: float = 0.6,
+    ) -> None:
+    """
+    Visualise alignment similarity versus log2FC of mean expression
+
+    Parameters
+    ----------
+    x
+        The DataFrame output from `get_stat_df()`.
+    dot_size : float, default=100
+        Set the marker size.
+    dot_alpha : float, default=0.6
+        Set the marker alpha blending value, between 0 (transparent) and 1 (opaque).
+
+    Returns
+    ----------
+    None
+    """
     ax=sb.scatterplot(x=x['l2fc'], y=x['alignment_similarity_percentage']*100, s=dot_size, alpha=dot_alpha,
                       legend=False, hue =x['alignment_similarity_percentage'],
                       palette=sb.diverging_palette(0, 255, s=150, as_cmap=True), edgecolor='k', linewidth=0.3)
@@ -326,7 +414,30 @@ def plot_alignmentSim_vs_l2fc(x, dot_size=100, dot_alpha=0.6):
     plt.axvline(0, color='black', linestyle='dashed')
 
 
-def plot_alignmentSim_vs_optCost(x, opt_cost_cut=0, dot_size=100, dot_alpha=0.6):
+def plot_alignmentSim_vs_optCost(
+        x,
+        opt_cost_cut: float = 0,
+        dot_size: float = 100,
+        dot_alpha: float = 0.6,
+    ) -> None:
+    """
+    Visualise alignment similarity versus optimal alignment cost
+
+    Parameters
+    ----------
+    x
+        The DataFrame output from `get_stat_df()`.
+    opt_cost_cut : float, default=0
+        Position to draw a verticle line marking the cost cutoff.
+    dot_size : float, default=100
+        Set the marker size.
+    dot_alpha : float, default=0.6
+        Set the marker alpha blending value, between 0 (transparent) and 1 (opaque).
+
+    Returns
+    ----------
+    None
+    """
     sb.scatterplot(x=x['opt_alignment_cost'], y=x['alignment_similarity_percentage']*100, s=dot_size, alpha=dot_alpha,
                    legend=False, hue =x['alignment_similarity_percentage'],
                    palette=sb.diverging_palette(0, 255, s=150, as_cmap=True), edgecolor='k', linewidth=0.3)

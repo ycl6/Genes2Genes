@@ -561,6 +561,3 @@ def get_cluster_average_alignments(aligner, gene_set, deterministic=True):
                 tracked_path.append([i,j])
             
             return avg_alignment, tracked_path
-
-
-        
