@@ -7,6 +7,7 @@ from tqdm import tqdm
 from tabulate import tabulate
 import blitzgsea as blitz
 
+from typing import Union, List, Tuple, Dict
 from . import Main
 from . import ClusterUtils
 from . import VisualUtils
@@ -15,7 +16,29 @@ from . import VisualUtils
 This script defines Wrappers for GSEAPY/blitzgsea enrichr and other functions related to analysing pathway gene sets. 
 """
 
-def run_overrepresentation_analysis(gene_set, TARGET_GENESETS=['MSigDB_Hallmark_2020','KEGG_2021_Human']):
+def run_overrepresentation_analysis(
+        gene_set: Union[str, List[str], Tuple[str, ...], pd.Series, pd.DataFrame],
+        TARGET_GENESETS: Union[List[str], str, Dict[str, str]] = ['MSigDB_Hallmark_2020','KEGG_2021_Human']
+    ) -> pd.DataFrame:
+    """
+    Run overrepresentation analysis with GSEApy
+
+    Parameters
+    ----------
+    gene_set : Union[str, List[str], Tuple[str, ...], pd.Series, pd.DataFrame]
+        Containing gene symbols.
+    TARGET_GENESETS : Union[List[str], str, Dict[str, str]], default=['MSigDB_Hallmark_2020','KEGG_2021_Human']
+        Enrichr Library name(s), examples:
+        Enrichr Libraries (https://maayanlab.cloud/Enrichr/#libraries):
+            str: 'KEGG_2016'
+            list: ['KEGG_2016','KEGG_2013']
+            Use comma to separate each other, e.g. "KEGG_2016,huMAP,GO_Biological_Process_2018"
+
+    Returns
+    ----------
+    pd.DataFrame
+        A DataFrame containing GSEApy results.
+    """
     enr = gp.enrichr(gene_list=gene_set,
                      gene_sets=TARGET_GENESETS,
                      organism='human',
@@ -37,31 +60,82 @@ def run_overrepresentation_analysis(gene_set, TARGET_GENESETS=['MSigDB_Hallmark_
     df = df.sort_values('Adjusted P-value',ascending=True)
     return df
 
-def plot_overrep_results(df):
+def plot_overrep_results(
+        df: pd.DataFrame,
+    ) -> None:
+    """
+    Plot GSEApy results as barplot
+
+    Parameters
+    ----------
+    df : pd.DataFrame
+        The `pd.DataFrame` returned by `run_overrepresentation_analysis()`.
+
+    Returns
+    ----------
+    None
+    """
     height = df.shape[0]*(1/(np.log2(df.shape[0])+1)) 
     ax = barplot(df,
-                  column="Adjusted P-value",
-                  group='Gene_set', # set group, so you could do a multi-sample/library comparsion
-                  size=10,
-                  top_term=20,
-                  figsize=(5,height),
-                  color=['darkred', 'darkblue'], # set colors for group
+                 column="Adjusted P-value",
+                 group='Gene_set', # set group, so you could do a multi-sample/library comparsion
+                 size=10,
+                 top_term=20,
+                 figsize=(5,height),
+                 color=['darkred', 'darkblue'], # set colors for group
                  )
 
-def plot_gsea_dotplot(df, size=100, figsize=(3,4), n_top_terms = 5):
-        ax = dotplot(df,
-                  column="P-value",
-                  x='-log10 Adjusted P-value', # set x axis, so you could do a multi-sample/library comparsion
-                  size=size,
-                  top_term=n_top_terms,
-                  figsize=figsize,
-                  xticklabels_rot=45, # rotate xtick labels
-                  show_ring=False, # set to False to revmove outer ring
-                  marker='o',
+def plot_gsea_dotplot(
+        df: pd.DataFrame,
+        size: float = 100,
+        figsize: tuple = (3,4),
+        n_top_terms: int = 5,
+    ) -> None:
+    """
+    Plot GSEApy results as dotplot
+
+    Parameters
+    ----------
+    df : pd.DataFrame
+        The `pd.DataFrame` returned by `run_overrepresentation_analysis()`.
+    size ; float, default=100
+        Scale the dot size
+    figsize : tuple, default=(3,4)
+        The matplotlib figure size
+    n_top_terms : int, default=5
+        The number of enriched terms to show.
+
+    Returns
+    ----------
+    None
+    """
+    ax = dotplot(df,
+                 column="P-value",
+                 x='-log10 Adjusted P-value', # set x axis, so you could do a multi-sample/library comparsion
+                 size=size,
+                 top_term=n_top_terms,
+                 figsize=figsize,
+                 xticklabels_rot=45, # rotate xtick labels
+                 show_ring=False, # set to False to revmove outer ring
+                 marker='o',
                  )   
 
-def run_cluster_overrepresentation_analysis(aligner):
+def run_cluster_overrepresentation_analysis(
+        aligner,
+    ) -> pd.DataFrame:
+    """
+    Run overrepresentation analysis on gene clusters with GSEApy
 
+    Parameters
+    ----------
+    aligner
+        A G2G RefQueryAligner object.
+
+    Returns
+    ----------
+    pd.DataFrame
+        A DataFrame containing GSEApy results.
+    """
     overrep_cluster_results = {}
     cluster_overrepresentation_results = [] 
 
@@ -82,12 +156,50 @@ def run_cluster_overrepresentation_analysis(aligner):
         cluster_overrepresentation_results.append([cluster_id,n_genes,genes,pathways, pathway_specific_genes, sources]) 
         overrep_cluster_results[cluster_id] = df 
 
-    results= pd.DataFrame(cluster_overrepresentation_results)
+    results = pd.DataFrame(cluster_overrepresentation_results)
     print(tabulate(results,  headers=['cluster_id','n_genes', 'Cluster genes', 'Pathways','Pathway genes','Source'],tablefmt="grid",maxcolwidths=[3, 3, 3,30,40,40,10])) 
 
 
-def get_pathway_alignment_stat(aligner, GENE_LIST, pathway_name, cluster=False, centering=False, cbs=False, FIGSIZE_path=(7,7), FIGSIZE_trend=(7,7)):
+def get_pathway_alignment_stat(
+        aligner,
+        GENE_LIST: np.ndarray,
+        pathway_name: str,
+        cluster: Union[str, bool] = False,
+        centering: bool = False,
+        cbs: bool = False,
+        FIGSIZE_path: tuple = (7,7),
+        FIGSIZE_trend: tuple = (7,7),
+    ) -> None:
+    """
+    Print the average alignment (string and heatmap) and interpolated gene expression trends
+    for a given subset of genes
     
+    Parameters
+    ----------
+    aligner
+        A G2G RefQueryAligner object.
+    GENE_LIST : np.ndarray
+        A list of genes for exploring alignment and expression trends.
+    pathway_name : str
+        A name to describe the gene list.
+    cluster : Union[str, bool], default=False
+        Whether to cluster the genes in the mean trends heatmaps.
+        If set to `'both'` or `'Both'`, the reference and query matrices are column-wise concatenated before clustering.
+    centering : bool, default=False
+        Whether to show symmetric zscore colour range around zero.
+        If True, `coolwarm` palette is used to show diverging colours.
+    cbs : bool, default=False
+        Whether to use colorblind safe colours.
+        If True, and matched states are coloured in blue (instead of green) and mismatches in red.
+    FIGSIZE_path : tuple, default=(7,7)
+        Set figure dimensions of the alignment heatmap.
+    FIGSIZE_trend : tuple, default=(7,7)
+        Set figure dimensions of the mean trends heatmaps.
+
+    Returns
+    ----------
+    None
+    """
     print('Gene set: ======= ', pathway_name)
     perct_A = []
     perct_S = []
@@ -138,4 +250,3 @@ class InterestingGeneSets:
         geneset = np.asarray(geneset)
         self.SETS[user_setname] = geneset[np.where([g in self.avail_genes for g in geneset])]
 
-        

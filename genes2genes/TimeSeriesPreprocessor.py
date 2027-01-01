@@ -221,5 +221,3 @@ class SummaryTimeSeries:
         
     def plot_std_trend(self, color='midnightblue', linewidth=4):
         sb.lineplot(x= self.time_points, y=self.std_trend, color=color, linewidth=linewidth)
-    
-    
