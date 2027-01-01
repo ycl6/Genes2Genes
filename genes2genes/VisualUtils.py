@@ -92,7 +92,6 @@ def visualize_gene_alignment(
         adata_query,
         annotation_colname: str,
         cmap: Union[list, np.ndarray, None] = None,
-        cbs: bool = False,
         annotation_title: str = 'cell type compositions',
         FIGSIZE: tuple = (4,2),
     ) -> None:
@@ -243,7 +242,7 @@ def get_matched_time_points(
     
 
 def plotTimeSeries(
-        gene,
+        gene: str,
         aligner,
         FIGSIZE: tuple = (15,3),
     ) -> None:
@@ -326,7 +325,7 @@ def plotTimeSeriesExpression(
 
 
 def plotTimeSeriesAlignment(
-        gene,
+        gene: str,
         aligner,
         show_xticks: bool = False,
         xticks_rot: float = 0,
@@ -467,7 +466,7 @@ def plot_alignment_path_on_given_matrix(
         A list of X and Y coordinates to plot alignment path.
     cmap : Union[list, str], default='viridis'
         Matplotlib colormap name or list of colors.
-    title : Union[str, None]
+    title : Union[str, None], default=None
        The heatmap title.
     FIGSIZE : tuple, default=(7,7)
         Set figure dimensions.
@@ -854,7 +853,7 @@ def plot_heatmaps(
         mat_query,
         GENE_LIST: np.ndarray,
         pathway_name: str,
-        cluster: bool = False,
+        cluster: Union[str, bool] = False,
         centering: bool = False,
         FIGSIZE: tuple = (7,7),
         write_file: bool = False,
